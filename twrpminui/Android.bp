@@ -20,6 +20,7 @@ libtwrpminui_defaults {
 
 cc_library_shared {
     name: "libtwrpminui",
+    recovery_available: true,
     defaults: ["libtwrpminui_defaults", "twrp_defaults", "twrp_cflags_defaults"],
     // Match current minui: DRM is a required backend on this Android branch.
     // TWRP: haptics/BoardConfig options are handled by the load hook.
