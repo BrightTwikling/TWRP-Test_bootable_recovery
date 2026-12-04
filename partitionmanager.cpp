@@ -3675,7 +3675,7 @@ bool TWPartitionManager::UnmapSuperDevices() {
           })) {
         continue;
       }
-      if (!snapshots->UnmapUpdateSnapshotIfExists(name)) {
+      if (!snapshots->UnmapUpdateSnapshot(name)) {
         LOGERR("Unable to unmap recorded snapshot for %s\n", name.c_str());
         return false;
       }
