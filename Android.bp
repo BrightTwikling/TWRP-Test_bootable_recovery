@@ -175,24 +175,51 @@ phony {
     name: "recovery_deps",
     recovery: true,
     required: [
+        // EROFS
         "mkfs.erofs.recovery",
         "dump.erofs.recovery",
         "fsck.erofs.recovery",
-        // On A/B devices recovery-persist reads the recovery related file from the persist storage and
-        // copies them into /data/misc/recovery. Then, for both A/B and non-A/B devices, recovery-persist
-        // parses the last_install file and reports the embedded update metrics. Also, the last_install file
-        // will be deteleted after the report.
+
+        // ext2/ext3/ext4 - e2fsprogs
+        "e2fsck.recovery",
+        "mke2fs.recovery",
+        "tune2fs.recovery",
+        "resize2fs.recovery",
+
+        // F2FS
+        "make_f2fs.recovery",
+        "fsck.f2fs.recovery",
+        "sload_f2fs.recovery",
+
+        // Filesystem identification
+        "blkid.recovery",
+
+        // GPT partition management
+        "sgdisk.recovery",
+
+        // Utilities
+        "bc_recovery",
+
+        // Recovery persistence
         "recovery-persist",
-    ] + select(soong_config_variable("recovery", "target_userimages_use_f2fs"), {
-        true: [
-            "make_f2fs.recovery",
-            "fsck.f2fs.recovery",
-            "sload_f2fs.recovery",
-        ],
-        default: [],
-    }) + select(soong_config_variable("recovery", "has_board_cacheimage_partition_size"), {
+    ] + select(soong_config_variable("recovery", "has_board_cacheimage_partition_size"), {
         false: ["recovery-refresh"],
         default: [],
+    }) + select(soong_config_variable("twrpGlobalVars", "include_ntfs_3g"), {
+        true: [
+            // NTFS-3G: FUSE-based implementation
+            "mount.ntfs_recovery",
+            "fsck.ntfs_recovery",
+            "mkfs.ntfs_recovery",
+            "libntfs-3g_recovery",
+            "libfuse-lite_recovery",
+        ],
+        default: [
+            // NTFS-3G standalone utilities
+            "ntfs-3g.recovery",
+            "ntfsfix.recovery",
+            "mkntfs.recovery",
+        ],
     }),
 }
 
