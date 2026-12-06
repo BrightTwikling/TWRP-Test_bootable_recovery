@@ -211,7 +211,7 @@ phony {
             "mount.ntfs_recovery",
             "fsck.ntfs_recovery",
             "mkfs.ntfs_recovery",
-            "libntfs-3g_recovery",
+            "libntfs-3g.recovery",
             "libfuse-lite_recovery",
         ],
         default: [
@@ -467,7 +467,6 @@ cc_binary {
         "libinit",
         "libminadbd_services",
         "librecovery_utils",
-        "libsnapshot",
         "libsnapshot_cow",
         "libsnapshot_nobinder",
         "libtwrpinstall",
@@ -485,7 +484,7 @@ cc_binary {
         true: [
             "libscrypt_static",
             "libasync_safe",
-            "libkeymint_support"
+            "libkeymint_support",
         ],
         default: [],
     }),
@@ -530,6 +529,9 @@ cc_binary {
         "liblvgl_twrp",
         "libgui2",
         "libtwrpperf",
+        "libkeystore2_aaid",
+        "android.security.aaid_aidl-cpp",
+        "libkeystore-attestation-application-id",
     ] + select(soong_config_variable("twrpGlobalVars", "include_libresetprop"), {
         true: [
             "libresetprop",
@@ -612,13 +614,6 @@ cc_binary {
             "libhardware",
             "update_engine_sideload",
             "android.hardware.boot-service.qti.recovery",
-        ],
-        default: [],
-    }) + select(soong_config_variable("twrpGlobalVars", "include_lpdump"), {
-        true: [
-            "lpdump.recovery",
-            "lpdumpd.recovery",
-            "bootctl.recovery"
         ],
         default: [],
     }) + select(soong_config_variable("twrpGlobalVars", "include_lptools"), {
