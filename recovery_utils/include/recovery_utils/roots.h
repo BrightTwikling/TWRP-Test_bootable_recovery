@@ -32,16 +32,16 @@ Volume* volume_for_mount_point(const std::string& mount_point);
 // success (volume is mounted).
 int ensure_path_mounted(const std::string& path);
 
-// Return true if the block device has a corresponding entry
-// in fstab
-bool BlockDevHasFstab(const std::string& path);
-
 // Similar to ensure_path_mounted, but allows one to specify the mount_point.
 int ensure_path_mounted_at(const std::string& path, const std::string& mount_point);
 
 // Make sure that the volume 'path' is on is unmounted.  Returns 0 on
 // success (volume is unmounted);
 int ensure_path_unmounted(const std::string& path);
+
+// Make sure that the volume at 'blk_device' is unmounted.
+// Returns 0 on success.
+int ensure_volume_unmounted(const std::string& blk_device);
 
 // Reformat the given volume (must be the mount point only, eg
 // "/cache"), no paths permitted.  Attempts to unmount the volume if
@@ -61,3 +61,7 @@ int setup_install_mounts();
 
 // Returns true if there is /cache in the volumes.
 bool HasCache();
+
+void map_logical_partitions();
+
+bool logical_partitions_mapped();

@@ -103,6 +103,7 @@ enum class PixelFormat : int {
   BGRA = 3,
   ARGB = 4,
   RGBA = 5, // LSB Alpha
+  BGRX = 6,
 };
 
 enum class GraphicsBackend : int {
@@ -125,6 +126,11 @@ void gr_exit();
 
 int gr_fb_width();
 int gr_fb_height();
+int gr_fb_width_real();
+int gr_fb_height_real();
+int gr_overscan_offset_x();
+int gr_overscan_offset_y();
+GRRotation gr_touch_rotation();
 
 void gr_flip();
 void gr_fb_blank(bool blank);
@@ -139,6 +145,7 @@ void gr_fill(int x1, int y1, int x2, int y2);
 void gr_texticon(int x, int y, const GRSurface* icon);
 
 const GRFont* gr_sys_font();
+const GRFont* gr_menu_font();
 int gr_init_font(const char* name, GRFont** dest);
 void gr_text(const GRFont* font, int x, int y, const char* s, bool bold);
 // Returns -1 if font is nullptr.
@@ -156,6 +163,9 @@ void gr_rotate(GRRotation rotation);
 // Get current rotation
 GRRotation gr_get_rotation();
 
+// Sets touch rotation
+void gr_rotate_touch(GRRotation rotation);
+
 // Returns the current PixelFormat being used.
 PixelFormat gr_pixel_format();
 
@@ -172,8 +182,9 @@ using ev_set_sw_callback = std::function<int(int code, int value)>;
 int ev_init(ev_callback input_cb, bool allow_touch_inputs = false);
 void ev_exit();
 int ev_add_fd(android::base::unique_fd&& fd, ev_callback cb);
-void ev_iterate_available_keys(const std::function<void(int)>& f);
-void ev_iterate_touch_inputs(const std::function<void(int)>& action);
+void ev_iterate_available_keys(const std::function<void(int)>& key_detected);
+void ev_iterate_touch_inputs(const std::function<void(int)>& touch_device_detected,
+                             const std::function<void(int)>& key_detected);
 int ev_sync_key_state(const ev_set_key_callback& set_key_cb);
 int ev_sync_sw_state(const ev_set_sw_callback& set_sw_cb);
 

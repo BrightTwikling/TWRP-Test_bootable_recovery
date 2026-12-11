@@ -26,10 +26,12 @@
 #include <android-base/properties.h>
 
 #include "graphics_drm.h"
+#include "graphics_drm_qti.h"
 #include "graphics_fbdev.h"
 #include "minui/minui.h"
 
 static GRFont* gr_font = nullptr;
+static GRFont* gr_font_menu = nullptr;
 static MinuiBackend* gr_backend = nullptr;
 
 static int overscan_offset_x = 0;
@@ -40,6 +42,7 @@ static uint32_t gr_current = ~0;
 // gr_draw is owned by backends.
 static GRSurface* gr_draw = nullptr;
 static GRRotation rotation = GRRotation::NONE;
+static GRRotation touch_rotation = GRRotation::NONE;
 static PixelFormat pixel_format = PixelFormat::UNKNOWN;
 // The graphics backend list that provides fallback options for the default backend selection.
 // For example, it will fist try DRM, then try FBDEV if DRM is unavailable.
@@ -53,6 +56,10 @@ static bool outside(int x, int y) {
 
 const GRFont* gr_sys_font() {
   return gr_font;
+}
+
+const GRFont* gr_menu_font() {
+  return gr_font_menu;
 }
 
 PixelFormat gr_pixel_format() {
@@ -252,7 +259,8 @@ void gr_texticon(int x, int y, const GRSurface* icon) {
 
 void gr_color(unsigned char r, unsigned char g, unsigned char b, unsigned char a) {
   uint32_t r32 = r, g32 = g, b32 = b, a32 = a;
-  if (pixel_format == PixelFormat::ARGB || pixel_format == PixelFormat::BGRA) {
+  if (pixel_format == PixelFormat::ARGB || pixel_format == PixelFormat::BGRA ||
+      pixel_format == PixelFormat::BGRX) {
     gr_current = (a32 << 24) | (r32 << 16) | (g32 << 8) | b32;
   } else if (pixel_format == PixelFormat::RGBA) {
     gr_current = (b32 << 24) | (g32 << 16) | (r32 << 8) | a32;
@@ -389,7 +397,11 @@ void gr_flip() {
 std::unique_ptr<MinuiBackend> create_backend(GraphicsBackend backend) {
   switch (backend) {
     case GraphicsBackend::DRM:
+#ifdef TARGET_RECOVERY_USES_QTI_DRM
+      return std::make_unique<MinuiBackendDrmQti>();
+#else
       return std::make_unique<MinuiBackendDrm>();
+#endif
     case GraphicsBackend::FBDEV:
       return std::make_unique<MinuiBackendFbdev>();
     default:
@@ -414,6 +426,8 @@ int gr_init(std::initializer_list<GraphicsBackend> backends) {
     pixel_format = PixelFormat::BGRA;
   } else if (format == "RGBA_8888") {
     pixel_format = PixelFormat::RGBA;
+  } else if (format == "BGRX_8888") {
+    pixel_format = PixelFormat::BGRX;
   } else {
     pixel_format = PixelFormat::UNKNOWN;
   }
@@ -422,6 +436,11 @@ int gr_init(std::initializer_list<GraphicsBackend> backends) {
   if (ret != 0) {
     printf("Failed to init font: %d, continuing graphic backend initialization without font file\n",
            ret);
+  }
+  ret = gr_init_font("font_menu", &gr_font_menu);
+  if (ret != 0) {
+    printf("Failed to init menu font: %d. Falling back to system font\n", ret);
+    gr_font_menu = gr_font;
   }
 
   std::unique_ptr<MinuiBackend> minui_backend;
@@ -445,11 +464,16 @@ int gr_init(std::initializer_list<GraphicsBackend> backends) {
   overscan_offset_x = gr_draw->width * overscan_percent / 100;
   overscan_offset_y = gr_draw->height * overscan_percent / 100;
 
-  gr_flip();
-  gr_flip();
-  if (!gr_draw) {
-    printf("gr_init: gr_draw becomes nullptr after gr_flip\n");
-    return -1;
+  bool no_initial_modset_flush =
+      android::base::GetBoolProperty("ro.minui.no_initial_modset_flush", false);
+
+  if (!no_initial_modset_flush) {
+    gr_flip();
+    gr_flip();
+    if (!gr_draw) {
+      printf("gr_init: gr_draw becomes nullptr after gr_flip\n");
+      return -1;
+    }
   }
 
   std::string rotation_str =
@@ -462,6 +486,18 @@ int gr_init(std::initializer_list<GraphicsBackend> backends) {
     gr_rotate(GRRotation::LEFT);
   } else {  // "ROTATION_NONE" or unknown string
     gr_rotate(GRRotation::NONE);
+  }
+
+  std::string touch_rotation_str =
+      android::base::GetProperty("ro.minui.default_touch_rotation", "ROTATION_NONE");
+  if (touch_rotation_str == "ROTATION_RIGHT") {
+    gr_rotate_touch(GRRotation::RIGHT);
+  } else if (touch_rotation_str == "ROTATION_DOWN") {
+    gr_rotate_touch(GRRotation::DOWN);
+  } else if (touch_rotation_str == "ROTATION_LEFT") {
+    gr_rotate_touch(GRRotation::LEFT);
+  } else {  // "ROTATION_NONE" or unknown string
+    gr_rotate_touch(GRRotation::NONE);
   }
 
   if (gr_draw->pixel_bytes != 4) {
@@ -491,6 +527,28 @@ int gr_fb_height() {
              : gr_draw->height - 2 * overscan_offset_y;
 }
 
+int gr_fb_width_real() {
+  return (rotation == GRRotation::LEFT || rotation == GRRotation::RIGHT) ? gr_draw->height
+                                                                         : gr_draw->width;
+}
+
+int gr_fb_height_real() {
+  return (rotation == GRRotation::LEFT || rotation == GRRotation::RIGHT) ? gr_draw->width
+                                                                         : gr_draw->height;
+}
+
+int gr_overscan_offset_x() {
+  return overscan_offset_x;
+}
+
+int gr_overscan_offset_y() {
+  return overscan_offset_y;
+}
+
+GRRotation gr_touch_rotation() {
+  return touch_rotation;
+}
+
 void gr_fb_blank(bool blank) {
   gr_backend->Blank(blank);
 }
@@ -505,6 +563,10 @@ void gr_rotate(GRRotation rot) {
 
 GRRotation gr_get_rotation() {
   return rotation;
+}
+
+void gr_rotate_touch(GRRotation rot) {
+  touch_rotation = rot;
 }
 
 bool gr_has_multiple_connectors() {

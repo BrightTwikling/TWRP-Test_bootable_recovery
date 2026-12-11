@@ -125,6 +125,10 @@ PngHandler::PngHandler(const std::string& name) {
     // general.
     png_set_palette_to_rgb(png_ptr_);
     channels_ = 3;
+  } else if (bit_depth_ == 8 && channels_ == 4 && color_type_ == PNG_COLOR_TYPE_RGB_ALPHA) {
+    // Strip the alpha channel.
+    png_set_strip_alpha(png_ptr_);
+    channels_ = 3;
   } else {
     fprintf(stderr, "minui doesn't support PNG depth %d channels %d color_type %d\n", bit_depth_,
             channels_, color_type_);
@@ -224,7 +228,8 @@ int res_create_display_surface(const char* name, GRSurface** pSurface) {
   }
 
   PixelFormat pixel_format = gr_pixel_format();
-  if (pixel_format == PixelFormat::ARGB || pixel_format == PixelFormat::BGRA) {
+  if (pixel_format == PixelFormat::ARGB || pixel_format == PixelFormat::BGRA ||
+      pixel_format == PixelFormat::BGRX) {
     png_set_bgr(png_ptr);
   } else if (pixel_format == PixelFormat::RGBA) {
     png_set_swap_alpha(png_ptr);
@@ -298,7 +303,8 @@ int res_create_multi_display_surface(const char* name, int* frames, int* fps,
     surface[i] = created_surface.release();
   }
 
-  if (gr_pixel_format() == PixelFormat::ARGB || gr_pixel_format() == PixelFormat::BGRA) {
+  if (gr_pixel_format() == PixelFormat::ARGB || gr_pixel_format() == PixelFormat::BGRA ||
+      gr_pixel_format() == PixelFormat::BGRX) {
     png_set_bgr(png_ptr);
   } else if (gr_pixel_format() == PixelFormat::RGBA) {
     png_set_swap_alpha(png_ptr);

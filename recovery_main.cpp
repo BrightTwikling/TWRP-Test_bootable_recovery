@@ -70,11 +70,15 @@ static constexpr const char* LOCALE_FILE = "/cache/recovery/last_locale";
 static RecoveryUI* ui = nullptr;
 
 static bool IsRoDebuggable() {
-  return android::base::GetBoolProperty("ro.debuggable", false);
+  return true;
 }
 
 static bool IsDeviceUnlocked() {
   return "orange" == android::base::GetProperty("ro.boot.verifiedbootstate", "");
+}
+
+std::string get_build_type() {
+  return android::base::GetProperty("ro.build.type", "");
 }
 
 static constexpr const char* adb_keys_data = "/data/misc/adb/adb_keys";
@@ -83,11 +87,10 @@ static constexpr const char* adb_keys_root = "/adb_keys";
 static void UiLogger(android::base::LogId log_buffer_id, android::base::LogSeverity severity,
                      const char* tag, const char* file, unsigned int line, const char* message) {
   android::base::KernelLogger(log_buffer_id, severity, tag, file, line, message);
-  static constexpr auto&& log_characters = "VDIWEF";
   if (severity >= android::base::ERROR && ui != nullptr) {
     ui->Print("ERROR: %10s: %s\n", tag, message);
   } else {
-    fprintf(stdout, "%c:%s\n", log_characters[severity], message);
+    fprintf(stdout, "%c:%s\n", android::base::kSeverityChars[severity], message);
   }
 }
 
@@ -198,6 +201,7 @@ static std::string load_locale_from_cache() {
 }
 
 static void copy_userdata_files() {
+  android::base::SetLogger(android::base::StdioLogger);
   if (ensure_path_mounted("/data") == 0) {
     if (access(adb_keys_root, F_OK) != 0) {
       if (access(adb_keys_data, R_OK) == 0) {
@@ -209,6 +213,7 @@ static void copy_userdata_files() {
     }
     ensure_path_unmounted("/data");
   }
+  android::base::SetLogger(UiLogger);
 }
 
 // Sets the usb config to 'state'.
@@ -235,6 +240,7 @@ static void ListenRecoverySocket(RecoveryUI* ui, std::atomic<Device::BuiltinActi
     char msg;
     constexpr char kSwitchToFastboot = 'f';
     constexpr char kSwitchToRecovery = 'r';
+    constexpr char kSwitchToSideload = 's';
     ssize_t ret = TEMP_FAILURE_RETRY(read(connection_fd, &msg, sizeof(msg)));
     if (ret != sizeof(msg)) {
       PLOG(ERROR) << "Couldn't read from socket";
@@ -246,6 +252,9 @@ static void ListenRecoverySocket(RecoveryUI* ui, std::atomic<Device::BuiltinActi
         break;
       case kSwitchToFastboot:
         action = Device::BuiltinAction::ENTER_FASTBOOT;
+        break;
+      case kSwitchToSideload:
+        action = Device::BuiltinAction::APPLY_ADB_SIDELOAD;
         break;
       default:
         LOG(ERROR) << "Unrecognized char from socket " << msg;
@@ -405,7 +414,8 @@ int main(int argc, char** argv) {
         } else if (option == "reason") {
           reason = optarg;
         } else if (option == "fastboot" &&
-                   android::base::GetBoolProperty("ro.boot.dynamic_partitions", false)) {
+                   (android::base::GetBoolProperty("ro.boot.dynamic_partitions", false) ||
+                    android::base::GetBoolProperty("ro.fastbootd.available", false))) {
           fastboot = true;
         }
         break;
@@ -469,12 +479,26 @@ int main(int argc, char** argv) {
     device->RemoveMenuItemForAction(Device::WIPE_CACHE);
   }
 
-  if (!android::base::GetBoolProperty("ro.boot.dynamic_partitions", false)) {
+  if (android::base::GetBoolProperty("ro.build.ab_update", false)) {
+    // There's not much point in formatting the active slot's system partition
+    // because ROMs are flashed to the inactive slot. Removing the menu option
+    // prevents users from accidentally trashing a functioning ROM.
+    device->RemoveMenuItemForAction(Device::WIPE_SYSTEM);
+  }
+
+  if (!android::base::GetBoolProperty("ro.boot.dynamic_partitions", false) &&
+      !android::base::GetBoolProperty("ro.fastbootd.available", false)) {
     device->RemoveMenuItemForAction(Device::ENTER_FASTBOOT);
   }
 
-  if (!IsRoDebuggable()) {
+  if (get_build_type() != "eng") {
+    device->RemoveMenuItemForAction(Device::RUN_GRAPHICS_TEST);
+    device->RemoveMenuItemForAction(Device::RUN_LOCALE_TEST);
     device->RemoveMenuItemForAction(Device::ENTER_RESCUE);
+  }
+
+  if (!android::base::GetBoolProperty("ro.build.ab_update", false)) {
+    device->RemoveMenuItemForAction(Device::SWAP_SLOT);
   }
 
   ui->SetBackground(RecoveryUI::NONE);
@@ -496,11 +520,14 @@ int main(int argc, char** argv) {
   listener_thread.detach();
 
   // Set up adb_keys and enable root before starting ADB.
-  if (IsRoDebuggable() && !fastboot) {
+  if (get_build_type() != "user" && !fastboot) {
     copy_userdata_files();
     android::base::SetProperty("service.adb.root", "1");
   }
 
+  device->InitDevice();
+
+  Device::BuiltinAction next_recovery_action = Device::NO_ACTION;
   while (true) {
     // We start adbd in recovery for the device with userdebug build or a unlocked bootloader.
     std::string usb_config =
@@ -520,7 +547,21 @@ int main(int argc, char** argv) {
       }
     }
 
-    auto ret = fastboot ? StartFastboot(device, args) : start_recovery(device, args);
+    Device::BuiltinAction ret;
+    if (fastboot) {
+      ret = StartFastboot(device, args);
+    } else {
+      // If we received a sideload command via the recovery socket, then
+      // force recovery into sideload mode.
+      if (next_recovery_action == Device::APPLY_ADB_SIDELOAD) {
+        ret = start_recovery(device, { args[0], "--sideload" });
+      } else {
+        ret = start_recovery(device, args);
+      }
+    }
+
+    // Reset the next recovery action.
+    next_recovery_action = Device::NO_ACTION;
 
     if (ret == Device::KEY_INTERRUPTED) {
       ret = action.exchange(ret);
@@ -571,7 +612,7 @@ int main(int argc, char** argv) {
       }
 
       case Device::ENTER_FASTBOOT:
-        if (android::fs_mgr::LogicalPartitionsMapped()) {
+        if (logical_partitions_mapped()) {
           ui->Print("Partitions may be mounted - rebooting to enter fastboot.");
           Reboot("fastboot");
         } else {
@@ -584,6 +625,7 @@ int main(int argc, char** argv) {
         LOG(INFO) << "Entering recovery";
         fastboot = false;
         ui->SetEnableFastbootdLogo(fastboot);
+        device->GoHome();
         break;
 
       case Device::REBOOT:
@@ -594,6 +636,10 @@ int main(int argc, char** argv) {
       case Device::REBOOT_FROM_FASTBOOT:
         ui->Print("Rebooting...\n");
         Reboot("userrequested,fastboot");
+        break;
+
+      case Device::APPLY_ADB_SIDELOAD:
+        next_recovery_action = ret;
         break;
 
       default:

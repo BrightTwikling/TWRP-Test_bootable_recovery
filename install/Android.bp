@@ -107,6 +107,7 @@ cc_library_static {
     srcs: [
         "adb_install.cpp",
         "fuse_install.cpp",
+        "virtiofs_install.cpp",
         "install.cpp",
         "snapshot_utils.cpp",
         "wipe_data.cpp",
@@ -121,6 +122,7 @@ cc_library_static {
 
     shared_libs: [
         "librecovery_ui",
+        "libvolume_manager",
     ],
 
     export_include_dirs: [
