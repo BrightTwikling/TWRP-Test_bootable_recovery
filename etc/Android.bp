@@ -109,16 +109,6 @@ prebuilt_etc {
     recovery: true,
 }
 
-// Android keystore2
-prebuilt_bin {
-    name: "keystore2.recovery",
-    src: ":keystore2",
-    init_rc: ["init/keystore2.rc"],
-    filename: "keystore2",
-    vintf_fragments: ["init/android.system.keystore2-service.xml"],
-    recovery: true,
-}
-
 // TW_INCLUDE_LPDUMP start
 //prebuilt_bin {
 //    name: "lpdump.recovery",
