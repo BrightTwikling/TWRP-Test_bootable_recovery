@@ -109,14 +109,6 @@ prebuilt_etc {
     recovery: true,
 }
 
-// TW_INCLUDE_LPDUMP start
-//prebuilt_bin {
-//    name: "lpdump.recovery",
-//    src: ":lpdump",
-//    filename: "lpdump",
-//    recovery: true,
-//}
-
 cc_prebuilt_library {
     name: "liblpdump_interface-cpp.recovery",
     srcs: [":liblpdump_interface-cpp"],
@@ -129,25 +121,6 @@ cc_prebuilt_library {
     ],
     recovery: true
 }
-
-//prebuilt_bin {
-//    name: "lpdumpd.recovery",
-//    src: ":lpdumpd",
-//    filename: "lpdumpd",
-//    required: [
-//       "liblpdump_interface-cpp.recovery",
-//       "libprotobuf-cpp-full.recovery",
-//    ],
-//    recovery: true,
-//}
-
-//prebuilt_bin {
-//    name: "bootctl.recovery",
-//    src: ":bootctl",
-//    filename: "bootctl",
-//    recovery: true,
-//}
-// TW_INCLUDE_LPDUMP end
 
 // TW_USE_DMCTL start
 cc_prebuilt_binary {
