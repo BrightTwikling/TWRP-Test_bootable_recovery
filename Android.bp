@@ -592,6 +592,7 @@ cc_binary {
         "libkeystore2_aaid",
         "android.security.aaid_aidl-cpp",
         "libkeystore-attestation-application-id",
+        "libgatekeeper_aidl",
     ] + select(soong_config_variable("twrpGlobalVars", "include_libresetprop"), {
         true: [
             "libresetprop",
