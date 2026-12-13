@@ -540,7 +540,9 @@ cc_binary {
         "libfusesideload",
         "libgsi",
         "libvold",
-        "libcrypto_utils"
+        "libcrypto_utils",
+        "libcrypto_static",
+        "libcrypto_baremetal",
     ] + select(soong_config_variable("twrpGlobalVars", "include_crypto_fbe"), {
         true: [
             "libscrypt_static",
