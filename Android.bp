@@ -440,6 +440,7 @@ cc_binary {
         "recovery_defaults",
         "twrp_defaults",
         "twrp_recovery_defaults",
+        "identity_use_latest_hal_aidl_cpp_static",
     ],
 
     cflags: [
