@@ -749,6 +749,7 @@ cc_binary {
         false: [
             "nano_recovery",
             "nano.rc",
+            "libncurses_recovery",
         ],
         default: [],
     }) + select(soong_config_variable("twrpGlobalVars", "include_resetprop"), {
