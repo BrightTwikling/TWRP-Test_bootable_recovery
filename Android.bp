@@ -643,7 +643,7 @@ cc_binary {
         "hwservicemanager.recovery",
         "vndservicemanager.recovery",
         "bc",
-        "mke2fs.conf",
+        "mke2fs.conf.recovery",
         "pigz",
         "fsck.fat",
         "fatlabel",
