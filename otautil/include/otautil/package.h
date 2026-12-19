@@ -38,9 +38,9 @@ enum class PackageType {
 class Package : public VerifierInterface {
  public:
   static std::unique_ptr<Package> CreateMemoryPackage(
-      const std::string& path);
+      const std::string& path, const std::function<void(float)>& set_progress);
   static std::unique_ptr<Package> CreateMemoryPackage(
-      std::vector<uint8_t> content);
+      std::vector<uint8_t> content, const std::function<void(float)>& set_progress);
   static std::unique_ptr<Package> CreateFilePackage(const std::string& path,
                                                     const std::function<void(float)>& set_progress);
 
