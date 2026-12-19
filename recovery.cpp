@@ -631,7 +631,7 @@ change_menu:
         std::function<bool()> confirm_func = [&device]() {
           return yes_no(device, "Format cache?", "  THIS CAN NOT BE UNDONE!");
         };
-        WipeCache(ui->IsTextVisible() ? confirm_func : nullptr);
+        WipeCache(ui, ui->IsTextVisible() ? confirm_func : nullptr);
         if (!ui->IsTextVisible()) return Device::NO_ACTION;
         break;
       }
@@ -1054,7 +1054,7 @@ Device::BuiltinAction start_recovery(Device* device, const std::vector<std::stri
     }
   } else if (should_wipe_cache) {
     save_current_log = true;
-    if (!WipeCache(nullptr, data_fstype)) {
+    if (!WipeCache(ui, nullptr, data_fstype)) {
       status = INSTALL_ERROR;
     }
   } else if (should_wipe_ab) {
