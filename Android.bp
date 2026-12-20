@@ -538,7 +538,6 @@ cc_binary {
         "libmounts",
         "libotautil",
         "libsparse",
-        "libfusesideload",
         "libgsi",
         "libvold",
         "libcrypto_utils",
@@ -599,6 +598,7 @@ cc_binary {
         "android.security.aaid_aidl-cpp",
         "libkeystore-attestation-application-id",
         "libgatekeeper_aidl",
+        "libfusesideload",
     ] + select(soong_config_variable("twrpGlobalVars", "include_libresetprop"), {
         true: [
             "libresetprop",
