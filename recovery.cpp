@@ -42,7 +42,7 @@
 #include <android-base/strings.h>
 #include <android/binder_ibinder.h>
 #include <android/binder_manager.h>
-#include <android/hardware/boot/1.0/IBootControl.h>
+#include <android/hardware/boot/1.2/IBootControl.h>
 #include <cutils/properties.h> /* for property_list */
 #include <fs_mgr/roots.h>
 #include <volume_manager/VolumeManager.h>
@@ -68,9 +68,9 @@
 #include "volclient.h"
 
 using android::sp;
-using android::hardware::boot::V1_0::IBootControl;
-using android::hardware::boot::V1_0::CommandResult;
-using android::hardware::boot::V1_0::Slot;
+using android::hardware::boot::V1_2::IBootControl;
+using android::hardware::boot::V1_2::CommandResult;
+using android::hardware::boot::V1_2::Slot;
 using android::volmgr::VolumeManager;
 using android::volmgr::VolumeInfo;
 
