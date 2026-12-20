@@ -687,7 +687,6 @@ cc_binary {
         true: [
             "libhardware",
             "update_engine_sideload",
-            "android.hardware.boot-service.qti.recovery",
         ],
         default: [],
     }) + select(soong_config_variable("twrpGlobalVars", "include_lptools"), {
