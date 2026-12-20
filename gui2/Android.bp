@@ -2,6 +2,27 @@ package {
     default_applicable_licenses: ["bootable_recovery_license"],
 }
 
+bootstrap_go_package {
+    name: "soong-libguitwrp_defaults",
+    pkgPath: "bootable/recovery/gui2",
+    deps: [
+        "soong",
+        "soong-android",
+        "soong-cc",
+    ],
+    srcs: [
+        "libguitwrp_defaults.go",
+        "../soong/copy.go",
+        "../soong/makevars.go",
+        "../soong/variables.go",
+    ],
+    pluginFor: ["soong_build"],
+}
+
+libguitwrp_defaults {
+    name: "libguitwrp_defaults",
+}
+
 // Keep GUI2-only vector artwork in this module. The generated header embeds
 // the SVG in libgui2, independent of the legacy GUI theme resources.
 genrule {
@@ -27,7 +48,7 @@ genrule {
 cc_library_shared {
     name: "libgui2",
     recovery: true,
-    defaults: ["twrp_defaults"],
+    defaults: ["libguitwrp_defaults", "twrp_defaults"],
     required: ["gui2_fonts"],
     cflags: [
         "-DLV_CONF_INCLUDE_SIMPLE",
