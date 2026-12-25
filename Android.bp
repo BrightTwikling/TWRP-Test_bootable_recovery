@@ -787,10 +787,9 @@ cc_binary {
         default: [],
     }) + select(soong_config_variable("twrpGlobalVars", "use_logd"), {
         true: [
-            "logd",
+            "logd.recovery",
             "libsysutils",
             "libnl",
-            "init.recovery.logd.rc"
         ],
         default: [],
     }) + select(soong_config_variable("twrpGlobalVars", "recovery_device_modules"), {

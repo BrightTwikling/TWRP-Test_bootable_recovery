@@ -15,14 +15,6 @@ prebuilt_root {
 }
 
 prebuilt_root {
-    name: "init.recovery.logd.rc",
-    src: "init.recovery.logd.rc",
-
-    recovery: true,
-    install_in_root: true
-}
-
-prebuilt_root {
     name: "init.recovery.mksh.rc",
     src: "init.recovery.mksh.rc",
 
