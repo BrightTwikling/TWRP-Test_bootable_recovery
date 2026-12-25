@@ -1,5 +1,5 @@
 prebuilt_root {
-    name: "init.recovery.usb.rc",
+    name: "init_recovery_usb_rc",
     src: "init.recovery.usb.rc",
 
     recovery: true,

@@ -777,7 +777,7 @@ cc_binary {
         default: [],
     }) + select(soong_config_variable("twrpGlobalVars", "exclude_default_usb_init"), {
         false: [
-            "init.recovery.usb.rc"
+            "init_recovery_usb_rc"
         ],
         default: [],
     }) + select(soong_config_variable("twrpGlobalVars", "include_logcat"), {
