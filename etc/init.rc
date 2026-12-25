@@ -11,9 +11,11 @@ on early-init
     # ueventd wants to write to /acct
     mount cgroup none /acct cpuacct
     mkdir /acct/uid
-    # Copy prebuilt ld.config.txt into linkerconfig directory
-    copy /system/etc/ld.config.txt /linkerconfig/ld.config.txt
-    chmod 444 /linkerconfig/ld.config.txt
+
+    # [Removed] Prebuilt copies are unnecessary (as `linkerconfig` generates them dynamically).
+    # copy /system/etc/ld.config.txt /linkerconfig/ld.config.txt
+    # chmod 444 /linkerconfig/ld.config.txt
+
     mkdir /system/bin/bootstrap
     symlink /system/bin/linker64 /system/bin/bootstrap/linker64
     symlink /system/bin/linker /system/bin/bootstrap/linker
@@ -27,7 +29,8 @@ on early-init
 
 on init
     export PATH /sbin:/system/bin
-    export LD_LIBRARY_PATH /system/lib64:/vendor/lib64/hw
+    # [Removed] Deleted due to namespace resolution issues, conflicts, or duplication with `linkerconfig`.
+    # export LD_LIBRARY_PATH /system/lib64:/vendor/lib64/hw
 
     export ANDROID_ROOT /system
     export ANDROID_DATA /data

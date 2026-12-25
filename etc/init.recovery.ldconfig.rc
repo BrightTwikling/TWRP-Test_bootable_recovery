@@ -1,2 +1,8 @@
-on fs
-    export LD_CONFIG_FILE /system/etc/ld.config.txt
+on early-init
+    #Preparing the /linkerconfig directory (creating and mounting it, in case it is not already present in the ramdisk)
+    mkdir /linkerconfig 0755 root root
+    mount tmpfs tmpfs /linkerconfig mode=0755,uid=0,gid=0
+
+    # Dynamically generate ld.config.txt for the recovery environment
+    exec -- /system/bin/linkerconfig --target /linkerconfig
+    chmod 644 /linkerconfig/ld.config.txt
